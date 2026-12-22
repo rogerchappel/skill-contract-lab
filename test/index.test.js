@@ -58,6 +58,21 @@ function contractWith({ action, approval = 'Review local output before continuin
     .replace('Explicit approval is required before external actions, network calls, or file writes.', approval);
 }
 
+test('rule packs deterministically enable and disable rule families', () => {
+  const actionOnly = goodSkill.replace('The skill reads local files only and must not mutate repositories or external systems.', 'Publish the package to the registry after validation.')
+    .replace('Explicit approval is required before external actions, network calls, or file writes.', 'Review local output before continuing.')
+    .replace('Use this skill when the agent needs to inspect local docs and produce a bounded report.', 'Use it.');
+  const sectionsOnly = inspectSkill(actionOnly, { rules: 'sections' });
+  assert.equal(sectionsOnly.status, 'warn');
+  assert.ok(sectionsOnly.findings.some((finding) => finding.rule === 'when-to-use'));
+  assert.ok(!sectionsOnly.findings.some((finding) => finding.rule === 'approval-explicitness'));
+
+  const approvalsOnly = inspectSkill(actionOnly, { rules: 'approvals' });
+  assert.equal(approvalsOnly.status, 'fail');
+  assert.deepEqual(approvalsOnly.findings.map((finding) => finding.rule), ['approval-explicitness']);
+  assert.throws(() => inspectSkill(goodSkill, { rules: 'unknown' }), /Unknown rule pack or rule/);
+});
+
 test('passes a complete skill contract', () => {
   const report = inspectSkill(goodSkill);
   assert.equal(report.status, 'pass');
