@@ -13,7 +13,7 @@ test('CI verifies the declared minimum and current Node runtimes', () => {
     .map((version) => Number(version.trim()));
 
   assert.equal(minimumNode, 20);
-  assert.deepEqual(matrix, [minimumNode, 22]);
+  assert.deepEqual(matrix, [minimumNode, 22, 24]);
   assert.match(workflow, /node-version:\s*\$\{\{ matrix\.node-version \}\}/);
   assert.match(workflow, /run: npm ci/);
   assert.match(workflow, /run: npm run release:check/);
