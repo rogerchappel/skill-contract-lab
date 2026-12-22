@@ -1,3 +1,5 @@
+import { resolveRules } from './rule-packs.js';
+
 const requiredSections = [
   { id: 'when-to-use', label: 'When To Use', aliases: ['use this skill', 'when to use'] },
   { id: 'inputs', label: 'Required Inputs', aliases: ['required inputs', 'inputs'] },
@@ -38,11 +40,12 @@ const externalActionFamilies = [
 const externalActionPatterns = externalActionFamilies.flatMap((family) => family.patterns);
 
 export function inspectSkill(markdown, options = {}) {
+  const enabledRules = resolveRules(options.rules);
   const sections = extractSections(markdown);
   const findings = [];
   let approvalSection;
 
-  for (const requirement of requiredSections) {
+  for (const requirement of enabledRules.has('required-sections') ? requiredSections : []) {
     const match = findSection(sections, requirement.aliases);
     if (!match) {
       findings.push({ level: 'error', rule: requirement.id, message: `Missing ${requirement.label} section.` });
@@ -55,9 +58,9 @@ export function inspectSkill(markdown, options = {}) {
   }
 
   const executableText = stripDiscussionOnlyText(stripCodeExamples(markdown));
-  const requestedFamilies = externalActionFamilies.filter((family) => executableText
+  const requestedFamilies = enabledRules.has('approval-explicitness') ? externalActionFamilies.filter((family) => executableText
     .split(/(?:[.!?;]|\r?\n)+/)
-    .some((clause) => clauseRequestsExternalAction(clause, family.patterns)));
+    .some((clause) => clauseRequestsExternalAction(clause, family.patterns))) : [];
   const approvalText = approvalSection && stripCodeExamples(approvalSection.body);
   const uncoveredFamilies = requestedFamilies.filter((family) => !approvalText || !hasApprovalForFamily(approvalText, family));
 
