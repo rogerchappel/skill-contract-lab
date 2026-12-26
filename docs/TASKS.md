@@ -7,5 +7,5 @@
 - [x] Add good and thin fixtures.
 - [x] Add tests and smoke command.
 - [x] Document side-effect boundaries.
-- [ ] Add configurable rule packs.
+- [x] Add configurable rule packs.
 - [ ] Add SARIF output.
