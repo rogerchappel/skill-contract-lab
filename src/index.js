@@ -265,3 +265,21 @@ export function renderMarkdown(report) {
 export function renderJson(report) {
   return JSON.stringify(report, null, 2);
 }
+
+
+export function renderSarif(report) {
+  const rules = [...new Set(report.findings.map((finding) => finding.rule))].sort();
+  return JSON.stringify({
+    version: '2.1.0',
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    runs: [{
+      tool: { driver: { name: 'skill-contract-lab', rules: rules.map((id) => ({ id })) } },
+      results: report.findings.map((finding) => ({
+        ruleId: finding.rule,
+        level: finding.level === 'error' ? 'error' : 'warning',
+        message: { text: finding.message },
+        locations: [{ physicalLocation: { artifactLocation: { uri: report.path } } }]
+      }))
+    }]
+  }, null, 2);
+}

@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectSkill, renderMarkdown } from '../src/index.js';
+import { inspectSkill, renderMarkdown, renderSarif } from '../src/index.js';
 const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const approvalFixture = (name) => readFileSync(new URL(`../fixtures/${name}/SKILL.md`, import.meta.url), 'utf8');
 const cliPath = 'bin/skill-contract.js';
@@ -599,4 +599,18 @@ test('does not treat seven or more hash characters as a heading', () => {
   const report = inspectSkill('# Skill\n\n####### Not a heading\n\nDo a task.\n');
   assert.equal(report.summary.sections, 1);
   assert.ok(report.findings.some((finding) => finding.rule === 'inputs'));
+});
+
+test('renders SARIF 2.1.0 findings with rule, severity, and input location', () => {
+  const report = inspectSkill('# Incomplete skill\n', { path: 'fixtures/thin-skill/SKILL.md' });
+  const sarif = JSON.parse(renderSarif(report));
+  assert.equal(sarif.version, '2.1.0');
+  assert.equal(sarif.runs[0].results[0].ruleId, report.findings[0].rule);
+  assert.equal(sarif.runs[0].results[0].level, 'error');
+  assert.equal(sarif.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri, report.path);
+});
+
+test('CLI emits SARIF when requested', () => {
+  const result = runCli(['fixtures/thin-skill/SKILL.md', '--format', 'sarif']);
+  assert.equal(JSON.parse(result.stdout).version, '2.1.0');
 });
