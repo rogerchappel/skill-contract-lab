@@ -16,7 +16,10 @@ test('CI verifies the declared minimum and current Node runtimes', () => {
   assert.deepEqual(matrix, [minimumNode, 22, 24]);
   assert.match(workflow, /node-version:\s*\$\{\{ matrix\.node-version \}\}/);
   assert.match(workflow, /run: npm ci/);
-  assert.match(workflow, /run: npm run release:check/);
+  for (const script of ['check', 'test', 'smoke', 'package:smoke']) {
+    assert.ok(workflow.includes(`run: npm run ${script}`), `CI must run npm run ${script}`);
+  }
+  assert.doesNotMatch(workflow, /run: npm run release:check/);
 });
 
 test('validate covers the review target and packed artifact', () => {
